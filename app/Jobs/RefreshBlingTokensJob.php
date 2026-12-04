@@ -48,7 +48,8 @@ class RefreshBlingTokensJob implements ShouldQueue
             }
 
             // Check if token is valid and not expiring soon
-            $hoursUntilExpiry = $token->expires_at->diffInHours(now(), false);
+            // Positive while the token is still valid, negative once expired.
+            $hoursUntilExpiry = now()->diffInHours($token->expires_at, false);
             
             Log::channel('token')->info("{$accountType} token status", [
                 'expires_at' => $token->expires_at->toDateTimeString(),

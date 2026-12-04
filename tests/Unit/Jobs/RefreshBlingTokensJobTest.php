@@ -25,6 +25,15 @@ class RefreshBlingTokensJobTest extends TestCase
         Log::shouldReceive('info')->andReturnNull();
         Log::shouldReceive('warning')->andReturnNull();
         Log::shouldReceive('error')->andReturnNull();
+
+        // The services refuse to build without credentials, so the suite must not
+        // depend on a developer's local .env.
+        config([
+            'services.bling.pro.client_id' => 'test-pro-id',
+            'services.bling.pro.client_secret' => 'test-pro-secret',
+            'services.bling.atacadista.client_id' => 'test-atacadista-id',
+            'services.bling.atacadista.client_secret' => 'test-atacadista-secret',
+        ]);
     }
 
     public function test_job_handles_missing_tokens_gracefully(): void
@@ -49,6 +58,10 @@ class RefreshBlingTokensJobTest extends TestCase
             'expires_at' => now()->addHours(10),
             'scope' => ['read', 'write'],
         ]);
+
+        $oauthService = $this->createMock(BlingOAuthService::class);
+        $oauthService->expects($this->never())->method('refreshToken');
+        $this->app->instance(BlingOAuthService::class, $oauthService);
 
         $job = new RefreshBlingTokensJob();
         $job->handle();

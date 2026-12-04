@@ -83,7 +83,7 @@ class BlingOAuthService
             Log::channel('token')->info('Token refreshed successfully', [
                 'account' => $accountType,
                 'expires_at' => $token->expires_at->toDateTimeString(),
-                'expires_in_hours' => round($token->expires_at->diffInHours(now()), 2),
+                'expires_in_hours' => round(now()->diffInHours($token->expires_at), 2),
             ]);
             
             return $data['access_token'];
