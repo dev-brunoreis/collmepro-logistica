@@ -242,9 +242,13 @@ abstract class BlingService
      */
     protected function applyRateLimit(): void
     {
-        // Conservative delay: 2000ms = 0.5 requests per second per worker
-        // With 4 workers max: 4 × 0.5 = 2 req/s total (67% of 3 req/s limit)
-        usleep(2000000); // 2000ms - Safe with multiple workers
+        // Default 2000ms = 0.5 requests per second per worker.
+        // With 4 workers max: 4 × 0.5 = 2 req/s total (67% of 3 req/s limit).
+        $delayMs = max(0, (int) config('bling.rate_limit.delay_ms', 2000));
+
+        if ($delayMs > 0) {
+            usleep($delayMs * 1000);
+        }
     }
 
     /**

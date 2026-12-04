@@ -17,9 +17,10 @@ return [
     ],
 
     'rate_limit' => [
-        'requests_per_second' => env('BLING_RATE_LIMIT', 0.5), // 0.5 req/s per worker (2000ms delay)
-        // Bling API limit: 3 req/s account-wide
-        // With 4 workers: 4 × 0.5 = 2 req/s total (67% of limit)
+        // Fixed delay applied before each request, per worker.
+        // 2000ms = 0.5 req/s per worker. Bling allows 3 req/s per account,
+        // so 4 workers stay at 2 req/s in total (67% of the limit).
+        'delay_ms' => (int) env('BLING_RATE_LIMIT_DELAY_MS', 2000),
     ],
 
     'defaults' => [
