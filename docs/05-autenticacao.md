@@ -10,7 +10,7 @@ O sistema utiliza Laravel Fortify para autenticacao e um sistema customizado de 
 
 O sistema utiliza Laravel Fortify para gerenciar:
 - Login/Logout
-- Registro de usuarios (desabilitado por padrao)
+- Sem registro publico: usuarios sao criados por um administrador, que define perfil e permissoes
 - Redefinicao de senha
 - Verificacao de email
 - Autenticacao de dois fatores (2FA)
