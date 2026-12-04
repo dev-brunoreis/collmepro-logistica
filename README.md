@@ -32,7 +32,7 @@ Collmepro Logistics System is a centralized platform designed to streamline logi
 ## Features
 
 ### 📦 Order Management
-- Import orders from multiple WooCommerce and Shopify stores
+- Import orders from two Bling accounts (Collmepro Pro and Collmepro Atacadista) through the Bling API v3
 - Advanced search and filtering capabilities
 - Real-time status updates via WebSockets
 - Complete order lifecycle tracking
@@ -53,7 +53,7 @@ Collmepro Logistics System is a centralized platform designed to streamline logi
 
 ### 📍 Tracking Management
 - Automatic tracking code extraction from invoices
-- Multi-carrier support (Correios, Total Express, Melhor Envio)
+- Carrier names normalized from the transport data Bling returns (Correios, Total Express, Melhor Envio)
 - Real-time tracking status updates
 - Historical tracking data retention
 
@@ -222,14 +222,17 @@ collmepro-logistica/
 
 ### Bling API v3
 - **Purpose**: Order synchronization, invoices (NFE), tracking data
-- **Authentication**: OAuth 2.0 (Client Credentials)
-- **Rate Limit**: 3 requests/second
+- **Authentication**: OAuth 2.0 (authorization code, with scheduled refresh). Access and refresh tokens are encrypted at rest.
+- **Rate Limit**: Bling allows 3 requests/second per account. Each worker waits `BLING_RATE_LIMIT_DELAY_MS` (default 2000 ms) before a request.
 - **Stores**: Collmepro Pro (204303730), Collmepro Atacadista (204651922)
 
-### Tracking APIs
-- **Correios**: Brazilian postal service tracking
-- **Total Express**: Express delivery tracking
-- **Melhor Envio**: Multi-carrier shipping platform
+### Carriers
+There is no direct integration with Correios, Total Express or Melhor Envio.
+Tracking codes and carrier names come from the transport data of the invoice
+returned by Bling, and `CarrierService` only normalizes those names.
+
+### WooCommerce
+Used only to look up seller data for an order. It is not an order source.
 
 ### Configuration
 
@@ -275,10 +278,8 @@ Comprehensive documentation is available in the `docs/` directory:
 - [x] Implement users module (CRUD)  
 
 #### Orders
-- [x] Write tests for WooCommerce API mock (import paid orders)  
-- [x] Write tests for Shopify API mock (import paid orders)
-- [x] Implement WooCommerce orders import (Collmepro, Atacadista)  
-- [x] Implement Shopify orders import (Collme Beauty)
+- [x] Implement orders import through the Bling API v3 (Collmepro Pro, Collmepro Atacadista)
+- [x] Look up seller data in WooCommerce for imported orders
 - [x] Implement Orders screen with all required columns
 - [x] Implement filters and search on Orders screen  
 
@@ -291,7 +292,7 @@ Comprehensive documentation is available in the `docs/` directory:
 
 #### Logistics
 - [x] Tracking extraction from Bling NFE transport data
-- [x] Support for Correios, Total Express, Melhor Envio
+- [x] Carrier name normalization for Correios, Total Express, Melhor Envio (data comes from Bling)
 - [x] Automatic tracking fetch for orders with DANFE
 
 #### UI & Navigation

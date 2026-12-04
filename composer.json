@@ -6,12 +6,9 @@
         "laravel",
         "framework",
         "logistics",
-        "woocommerce",
-        "shopify",
         "bling",
-        "correios",
-        "total-express",
-        "melhor-envio"
+        "inertia",
+        "vue"
     ],
     "authors": [
         {

@@ -30,7 +30,7 @@ O sistema atende tres sistemas de e-commerce principais:
 
 ### Collme Beauty
 - Loja especializada em produtos de beleza
-- Integrada via API Bling (originalmente planejado Shopify, mas implementado via Bling)
+- Integrada via API Bling
 
 ## Arquitetura Geral
 
