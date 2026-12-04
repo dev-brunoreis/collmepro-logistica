@@ -240,7 +240,9 @@ class SyncInvoiceJob implements ShouldQueue
     private function getBlingService(string $source): BlingService
     {
         return match ($source) {
-            'Collmepro Atacadista' => app(CollmeAtacadistaBlingService::class),
+            // 'Atacadista' is the name stored by SystemMappingService;
+            // 'Collmepro Atacadista' is kept for rows written by older versions.
+            'Atacadista', 'Collmepro Atacadista' => app(CollmeAtacadistaBlingService::class),
             default => app(CollmeProBlingService::class),
         };
     }
