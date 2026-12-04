@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedToken;
 use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
 
@@ -16,6 +17,8 @@ class BlingToken extends Model
     ];
 
     protected $casts = [
+        'access_token' => EncryptedToken::class,
+        'refresh_token' => EncryptedToken::class,
         'expires_at' => 'datetime',
         'scope' => 'array',
     ];

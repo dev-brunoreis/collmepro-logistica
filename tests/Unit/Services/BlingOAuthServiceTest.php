@@ -72,9 +72,11 @@ class BlingOAuthServiceTest extends TestCase
         $this->assertEquals('new_access_token', $result);
 
         // Verify token was saved to database
-        $savedToken = BlingToken::where('refresh_token', 'new_refresh_token')->first();
+        // Tokens are encrypted at rest, so look the row up by account type.
+        $savedToken = BlingToken::where('account_type', $accountType)->first();
         $this->assertNotNull($savedToken);
         $this->assertEquals('new_access_token', $savedToken->access_token);
+        $this->assertEquals('new_refresh_token', $savedToken->refresh_token);
     }
 
     public function test_refresh_token_failure_returns_null()
