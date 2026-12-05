@@ -224,6 +224,32 @@ class SyncInvoiceJobTest extends TestCase
         Event::assertNotDispatched(InvoiceSynced::class);
     }
 
+    public function test_sync_invoice_job_skips_when_atomic_lock_is_held(): void
+    {
+        Event::fake();
+
+        $order = OrderSummary::factory()->create([
+            'bling_id' => 12345,
+            'source' => 'Collmepro',
+        ]);
+
+        $job = new SyncInvoiceJob($order->id);
+        $lock = Cache::lock("lock:{$job->uniqueId()}", 60);
+        $this->assertTrue($lock->get());
+
+        $blingServiceMock = Mockery::mock(CollmeProBlingService::class);
+        $blingServiceMock->shouldNotReceive('getCompleteOrderData');
+        $this->app->instance(CollmeProBlingService::class, $blingServiceMock);
+
+        try {
+            $job->handle();
+        } finally {
+            $lock->release();
+        }
+
+        Event::assertNotDispatched(InvoiceSynced::class);
+    }
+
     protected function tearDown(): void
     {
         Mockery::close();

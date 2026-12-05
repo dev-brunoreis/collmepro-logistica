@@ -27,12 +27,19 @@ export type AppPageProps<
     sidebarOpen: boolean;
 };
 
+export interface Permission {
+    id?: number;
+    name: string;
+    display_name?: string;
+}
+
 export interface User {
     id: number;
     name: string;
     email: string;
     username: string;
     role: string;
+    permissions?: Permission[];
     avatar?: string;
     email_verified_at: string | null;
     created_at: string;

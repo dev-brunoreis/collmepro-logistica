@@ -342,6 +342,7 @@ watch(lastUpdate, (update) => {
     // Find the order in all columns and update it
     Object.keys(kanbanData.value).forEach(columnKey => {
       const column = kanbanData.value[columnKey as keyof KanbanData]
+      if (!column) return
       const orderIndex = column.findIndex(order => order.id === update.order.id)
       
       if (orderIndex !== -1) {
@@ -418,21 +419,24 @@ watch(lastUpdate, (update) => {
         }
         
         // Add to new column
-        kanbanData.value[newColumn as keyof KanbanData].push(order)
+        const targetColumn = kanbanData.value[newColumn as keyof KanbanData]
+        if (targetColumn) {
+          targetColumn.push(order)
+        }
         
         console.log(`Moved order ${update.order.id} from ${columnKey} to ${newColumn}`)
       }
     })
     
     // Update stats
-    stats.value.total = Object.values(kanbanData.value).reduce((sum, column) => sum + column.length, 0)
-    stats.value.pedidos_emitidos = kanbanData.value.pedidos_emitidos.length
-    stats.value.faturamento = kanbanData.value.faturamento.length
-    stats.value.checkout = kanbanData.value.checkout.length
-    stats.value.embalagem = kanbanData.value.embalagem.length
-    stats.value.etiqueta = kanbanData.value.etiqueta.length
-    stats.value.coleta_aguardando = kanbanData.value.coleta_aguardando.length
-    stats.value.coleta_realizada = kanbanData.value.coleta_realizada.length
+    stats.value.total = Object.values(kanbanData.value).reduce((sum, column) => sum + (column?.length ?? 0), 0)
+    stats.value.pedidos_emitidos = kanbanData.value.pedidos_emitidos?.length ?? 0
+    stats.value.faturamento = kanbanData.value.faturamento?.length ?? 0
+    stats.value.checkout = kanbanData.value.checkout?.length ?? 0
+    stats.value.embalagem = kanbanData.value.embalagem?.length ?? 0
+    stats.value.etiqueta = kanbanData.value.etiqueta?.length ?? 0
+    stats.value.coleta_aguardando = kanbanData.value.coleta_aguardando?.length ?? 0
+    stats.value.coleta_realizada = kanbanData.value.coleta_realizada?.length ?? 0
     
     console.log('Kanban updated with new data')
   }

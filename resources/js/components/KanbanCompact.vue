@@ -621,7 +621,7 @@ const { isConnected, lastUpdate, lastNewOrder, lastOrderUpdate, lastSyncStatus }
 const syncStatus = ref<any>(null)
 
 // Date validation helper function
-const isOrderWithinDateRange = (order: Order): boolean => {
+const isOrderWithinDateRange = (order: { id?: number; data?: string }): boolean => {
   if (!order.data || !props.selectedPeriod) {
     return true // If no date or period, include by default
   }

@@ -10,6 +10,7 @@ use App\Services\OrderHistoryService;
 use App\Services\WooCommerceService;
 use App\Traits\SellerLogger;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -17,7 +18,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class SyncSellerJob implements ShouldQueue
+class SyncSellerJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, SellerLogger;
 
@@ -50,14 +51,23 @@ class SyncSellerJob implements ShouldQueue
     public function handle(): void
     {
         $cacheKey = "seller_synced_{$this->orderSummaryId}";
+        $lock = Cache::lock("lock:{$this->uniqueId()}", $this->timeout);
 
-        // Idempotency check: Skip if processed recently (within 10 minutes)
-        if (Cache::has($cacheKey)) {
-            $this->logSellerInfo('Seller sync skipped (already processed recently)', [
+        if (!$lock->get()) {
+            $this->logSellerInfo('Seller sync skipped (already running concurrently)', [
                 'order_id' => $this->orderSummaryId,
             ]);
             return;
         }
+
+        try {
+            // Idempotency check: Skip if processed recently (within 10 minutes)
+            if (Cache::has($cacheKey)) {
+                $this->logSellerInfo('Seller sync skipped (already processed recently)', [
+                    'order_id' => $this->orderSummaryId,
+                ]);
+                return;
+            }
 
         $order = OrderSummary::find($this->orderSummaryId);
 
@@ -180,6 +190,9 @@ class SyncSellerJob implements ShouldQueue
             ]);
 
             throw $e;
+        }
+        } finally {
+            $lock->release();
         }
     }
 

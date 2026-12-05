@@ -110,9 +110,8 @@ class BlingSyncCommand extends Command
                 $this->info("✅ {$accountType} synchronization queued");
                 return ['queued' => true];
             } else {
-                // Run synchronously
-                $job = new BlingSyncJob($forceUpdate, $accountType, $incrementalSync);
-                $job->handle();
+                // Dispatch synchronously through Laravel's job pipeline
+                BlingSyncJob::dispatchSync($forceUpdate, $accountType, $incrementalSync);
                 $this->info("✅ {$accountType} synchronization completed");
                 return ['completed' => true];
             }

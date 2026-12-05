@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -22,7 +23,7 @@ use App\Traits\BroadcastsOrderUpdates;
 use App\Events\BlingSyncStatusUpdated;
 use Carbon\Carbon;
 
-class BlingSyncJob implements ShouldQueue
+class BlingSyncJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, BlingSyncLogger, BroadcastsOrderUpdates;
 
@@ -56,11 +57,26 @@ class BlingSyncJob implements ShouldQueue
         $this->maxPagesPerExecution = $maxPagesPerExecution;
     }
 
+    public function uniqueId(): string
+    {
+        return 'bling-sync-' . ($this->accountType ?? 'all');
+    }
+
     /**
      * Execute the job.
      */
     public function handle(): void
     {
+        $lock = Cache::lock("lock:{$this->uniqueId()}", $this->timeout);
+
+        if (!$lock->get()) {
+            $this->logBlingInfo('Bling synchronization skipped (already running concurrently)', [
+                'account_type' => $this->accountType ?? 'all',
+            ]);
+            return;
+        }
+
+        try {
         $startTime = now();
         
         // Update sync status: starting
@@ -130,6 +146,9 @@ class BlingSyncJob implements ShouldQueue
             $this->updateSyncStatus(false, now());
             
             throw $e;
+        }
+        } finally {
+            $lock->release();
         }
     }
 

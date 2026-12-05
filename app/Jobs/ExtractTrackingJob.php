@@ -14,6 +14,7 @@ use App\Services\OrderHistoryService;
 use App\Traits\TrackingLogger;
 use App\Traits\BroadcastsOrderUpdates;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
-class ExtractTrackingJob implements ShouldQueue
+class ExtractTrackingJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, TrackingLogger, BroadcastsOrderUpdates;
 
@@ -55,14 +56,23 @@ class ExtractTrackingJob implements ShouldQueue
     public function handle(): void
     {
         $cacheKey = "tracking_extracted_{$this->orderSummaryId}";
+        $lock = Cache::lock("lock:{$this->uniqueId()}", $this->timeout);
 
-        // Idempotency check: Skip if processed recently (within 5 minutes)
-        if (Cache::has($cacheKey)) {
-            $this->logTrackingInfo('Tracking extraction skipped (already processed recently)', [
+        if (!$lock->get()) {
+            $this->logTrackingInfo('Tracking extraction skipped (already running concurrently)', [
                 'order_id' => $this->orderSummaryId,
             ]);
             return;
         }
+
+        try {
+            // Idempotency check: Skip if processed recently (within 5 minutes)
+            if (Cache::has($cacheKey)) {
+                $this->logTrackingInfo('Tracking extraction skipped (already processed recently)', [
+                    'order_id' => $this->orderSummaryId,
+                ]);
+                return;
+            }
 
         $order = OrderSummary::with('invoice')->find($this->orderSummaryId);
 
@@ -224,6 +234,9 @@ class ExtractTrackingJob implements ShouldQueue
             ]);
 
             throw $e;
+        }
+        } finally {
+            $lock->release();
         }
     }
 

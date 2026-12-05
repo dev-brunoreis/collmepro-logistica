@@ -4,14 +4,14 @@ import Pusher from 'pusher-js';
 declare global {
     interface Window {
         Pusher: typeof Pusher;
-        Echo: Echo;
+        Echo: Echo<'pusher'>;
     }
 }
 
 window.Pusher = Pusher;
 
 // Only create echo if broadcasting is enabled
-let echo: Echo | null = null;
+let echo: Echo<'pusher'> | null = null;
 
 try {
     // Detect if we're in production (HTTPS)

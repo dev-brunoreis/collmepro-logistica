@@ -89,7 +89,7 @@ const getRoleColor = (role: string) => {
                             :class="{
                                 'text-red-600': role === 'admin',
                                 'text-blue-600': role === 'manager',
-                                'text-green-600': role === 'sales',
+                                'text-green-600': role === 'seller',
                             }"
                         />
                         <div>

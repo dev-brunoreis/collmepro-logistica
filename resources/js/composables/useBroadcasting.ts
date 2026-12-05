@@ -255,6 +255,7 @@ export function useOrderBroadcasting() {
     const connectToSpecificOrder = async (orderId: number) => {
         try {
             const { default: echo } = await import('../echo');
+            if (!echo) return;
             // Listen to specific order channel
             echo.channel(`orders.${orderId}`)
                 .listen('status.updated', (data: any) => {
@@ -279,6 +280,7 @@ export function useOrderBroadcasting() {
     const disconnectFromOrdersChannel = async () => {
         try {
             const { default: echo } = await import('../echo');
+            if (!echo) return;
             echo.leaveChannel('orders');
             isConnected.value = false;
             console.log('Disconnected from orders channel');
@@ -290,6 +292,7 @@ export function useOrderBroadcasting() {
     const disconnectFromSpecificOrder = async (orderId: number) => {
         try {
             const { default: echo } = await import('../echo');
+            if (!echo) return;
             echo.leaveChannel(`orders.${orderId}`);
             console.log(`Disconnected from order ${orderId} channel`);
         } catch (error) {

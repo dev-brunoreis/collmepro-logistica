@@ -13,6 +13,7 @@ use App\Services\OrderHistoryService;
 use App\Traits\InvoiceLogger;
 use App\Traits\BroadcastsOrderUpdates;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
-class SyncInvoiceJob implements ShouldQueue
+class SyncInvoiceJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, InvoiceLogger, BroadcastsOrderUpdates;
 
@@ -55,14 +56,23 @@ class SyncInvoiceJob implements ShouldQueue
     public function handle(): void
     {
         $cacheKey = "invoice_synced_{$this->orderSummaryId}";
+        $lock = Cache::lock("lock:{$this->uniqueId()}", $this->timeout);
 
-        // Idempotency check: Skip if processed recently (within 5 minutes)
-        if (Cache::has($cacheKey)) {
-            $this->logInvoiceInfo('Invoice sync skipped (already processed recently)', [
+        if (!$lock->get()) {
+            $this->logInvoiceInfo('Invoice sync skipped (already running concurrently)', [
                 'order_id' => $this->orderSummaryId,
             ]);
             return;
         }
+
+        try {
+            // Idempotency check: Skip if processed recently (within 5 minutes)
+            if (Cache::has($cacheKey)) {
+                $this->logInvoiceInfo('Invoice sync skipped (already processed recently)', [
+                    'order_id' => $this->orderSummaryId,
+                ]);
+                return;
+            }
 
         $order = OrderSummary::find($this->orderSummaryId);
 
@@ -187,6 +197,9 @@ class SyncInvoiceJob implements ShouldQueue
             ]);
 
             throw $e;
+        }
+        } finally {
+            $lock->release();
         }
     }
 
